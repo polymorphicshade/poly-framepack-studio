@@ -147,7 +147,8 @@ def finished(env, body):
 
 def test_health_options_loras_and_docs(env):
     c = env.client
-    assert c.get("/api/health").json()["ok"] is True
+    health = c.get("/api/health").json()
+    assert health["ok"] is True and health["memory"]["process_ram_gb"] > 0
     o = c.get("/api/options").json()
     assert o["generate_models"] == ["original", "f1"] and "RealESRGAN_x4plus" in o["postprocess"]["upscale_models"]
     assert c.get("/api/loras").json()["loras"] == ["style_a", "style_b"]

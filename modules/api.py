@@ -28,6 +28,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 from modules import DUMMY_LORA_NAME, last_state, paths
 from modules.last_frame import extract_last_frame
+from modules.memory_management import memory_report
 from modules.sequence import MAX_SEQUENCE_IMAGES
 from modules.api_jobs import (MEDIA_TYPES, TERMINAL, ToolResult, ToolWorker, describe_queue_job, encode_preview,
                               queue_files, queue_status)
@@ -339,7 +340,7 @@ def create_api(
     def health():
         jobs = job_queue.get_all_jobs()
         counts = {s: sum(queue_status(j) == s for j in jobs) for s in ("queued", "running")}
-        return {"ok": True, "version": APP_VERSION, "loaded": loaded_model(), "queue": counts}
+        return {"ok": True, "version": APP_VERSION, "loaded": loaded_model(), "queue": counts, "memory": memory_report()}
 
     @app.get("/options", summary="Choices, defaults and ranges for the operation fields")
     def options():

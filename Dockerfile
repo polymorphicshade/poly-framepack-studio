@@ -104,6 +104,7 @@ COPY --chown=root:root . /app
 # FRAMEPACK_CACHE_DIR holds the downloaded weights (see modules/paths.py).
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
+    MALLOC_ARENA_MAX=2 \
     FRAMEPACK_DATA_DIR=/data \
     FRAMEPACK_CACHE_DIR=/data/cache \
     TORCH_HOME=/data/cache/torch \

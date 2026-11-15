@@ -23,6 +23,7 @@ from modules import DUMMY_LORA_NAME # Import the constant
 from modules.llm_captioner import unload_captioning_model
 from modules.llm_enhancer import unload_enhancing_model
 from modules.sequence import run_sequence
+from modules.memory_management import release_generator, release_memory, same_checkpoint
 from . import create_pipeline
 
 import __main__ as studio_module # Get a reference to the __main__ module object
@@ -184,16 +185,11 @@ def worker(
     stream_to_use.output_queue.push(('job_id', job_id))
     stream_to_use.output_queue.push(('monitor_job', job_id))
     
-    # Always push to the main stream to ensure the UI is updated
-    from __main__ import stream as main_stream
-    if main_stream:  # Always push to main stream regardless of whether it's the same as stream_to_use
-        print(f"Pushing initial progress update to main stream for job {job_id}")
-        main_stream.output_queue.push(('progress', (dummy_preview, 'Starting job...', make_progress_bar_html(0, 'Starting job...'))))
-        
-        # Push job ID to main stream to ensure monitoring connection
-        main_stream.output_queue.push(('job_id', job_id))
-        main_stream.output_queue.push(('monitor_job', job_id))
+    # (Progress goes only to the job's own stream, which the queue reads. The global studio stream
+    # used to get a copy of every update too, but nothing reads it, so the previews piled up in RAM.)
 
+    mp4_writer = None
+    history_pixels = None
     try:
         # Create a settings dictionary for the pipeline
         pipeline_settings = {
@@ -287,15 +283,28 @@ def worker(
                 settings=settings
             )
 
-            # Update the global generator
-            # This modifies the 'current_generator' attribute OF THE '__main__' MODULE OBJECT
-            studio_module.current_generator = new_generator
-            print(f"Worker: AFTER model assignment, studio_module.current_generator is {type(studio_module.current_generator)}, id: {id(studio_module.current_generator)}")
-            if studio_module.current_generator:
-                 print(f"Worker: studio_module.current_generator.transformer is {type(studio_module.current_generator.transformer)}")
+            if same_checkpoint(loaded, new_generator):
+                # Same weights (e.g. Original and Original with Endframe): hand the loaded transformer over
+                # rather than reading another ~13 GB copy from disk alongside it.
+                print(f"Worker: reusing the loaded transformer ({loaded.get_model_name()} -> {model_type})")
+                new_generator.transformer = loaded.transformer
+                loaded.transformer = None
+                studio_module.current_generator = new_generator
+            else:
+                # Free the old transformer before loading the new one, so both are never in RAM at once.
+                if loaded is not None:
+                    print(f"Worker: releasing the {loaded.get_model_name()} transformer before loading {model_type}")
+                    studio_module.current_generator = None
+                    release_generator(loaded)
+                del loaded
 
-            # Load the transformer model
-            studio_module.current_generator.load_model()
+                # Update the global generator
+                # This modifies the 'current_generator' attribute OF THE '__main__' MODULE OBJECT
+                studio_module.current_generator = new_generator
+                print(f"Worker: AFTER model assignment, studio_module.current_generator is {type(studio_module.current_generator)}, id: {id(studio_module.current_generator)}")
+
+                # Load the transformer model
+                studio_module.current_generator.load_model()
         
         # Ensure the model has no LoRAs loaded
         print(f"Ensuring {model_type} model has no LoRAs loaded")
@@ -681,16 +690,6 @@ def worker(
             # Always push to the job-specific stream
             stream_to_use.output_queue.push(('progress', (preview, desc, make_progress_bar_html(percentage, segment_hint) + make_progress_bar_html(total_percentage, total_hint))))
             
-            # Always push to the main stream to ensure the UI is updated
-            # This is especially important for resumed jobs
-            from __main__ import stream as main_stream
-            if main_stream:  # Always push to main stream regardless of whether it's the same as stream_to_use
-                main_stream.output_queue.push(('progress', (preview, desc, make_progress_bar_html(percentage, segment_hint) + make_progress_bar_html(total_percentage, total_hint))))
-                
-            # Also push job ID to main stream to ensure monitoring connection
-            if main_stream:
-                main_stream.output_queue.push(('job_id', job_id))
-                main_stream.output_queue.push(('monitor_job', job_id))
 
         # MagCache / TeaCache Initialization Logic
         magcache = None
@@ -1003,6 +1002,9 @@ def worker(
                 studio_module.current_generator.transformer if studio_module.current_generator else None
             )
     finally:
+        # A cancel or an error can leave the MP4 writer thread (and the video it holds) behind
+        if mp4_writer is not None:
+            mp4_writer.shutdown(wait=True)
         # This finally block is associated with the main try block (starts around line 154)
         if settings.get("clean_up_videos"):
             try:

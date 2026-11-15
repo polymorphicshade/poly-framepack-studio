@@ -53,7 +53,8 @@ from diffusers_helper.lora_utils import load_lora, unload_all_loras
 from modules.generators import create_model_generator
 
 # Global cache for prompt embeddings
-prompt_embedding_cache = {}
+from modules.memory_management import BoundedCache
+prompt_embedding_cache = BoundedCache()  # the most recently used prompts' encodings (unbounded, it grew with every new prompt)
 # Import from modules
 from modules.video_queue import VideoJobQueue, JobStatus
 from modules.prompt_handler import parse_timestamped_prompt

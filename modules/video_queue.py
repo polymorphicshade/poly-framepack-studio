@@ -18,6 +18,17 @@ from diffusers_helper.thread_utils import AsyncStream
 from modules.pipelines.metadata_utils import create_metadata
 from modules.settings import Settings
 from diffusers_helper.gradio.progress_bar import make_progress_bar_html
+from modules.memory_management import release_memory
+
+
+def _run_and_release(worker_function, **params):
+    """Run one job's worker, then give back what it used. Only once the worker has returned are its
+    large locals (the decoded video, latents, input images) actually unreferenced."""
+    try:
+        worker_function(**params)
+    finally:
+        params.clear()
+        release_memory()
 
 
 # Simple LIFO queue implementation to avoid dependency on queue.LifoQueue
@@ -1468,6 +1479,7 @@ class VideoJobQueue:
                         del worker_params['end_frame_strength_original']
 
                     async_run(
+                        _run_and_release,
                         self.worker_function,
                         **worker_params,
                         job_stream=job.stream
