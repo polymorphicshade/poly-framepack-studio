@@ -69,6 +69,7 @@ The API is served by the same server as the UI, at `/api`. Interactive docs are 
 | GET | `/api/jobs/{id}/videos/0` | the result video (while a generation runs, the video so far); `?download=true` |
 | GET | `/api/jobs/{id}/files/metadata` · `/files/image` | the metadata JSON and start frame of a generation |
 | GET | `/api/jobs/{id}/preview` | latest latent preview (PNG) while a generation runs |
+| GET | `/api/last-state` · `/api/last-state/files/{name}` | the Generate page's settings from its last **Add to Queue** (what **↩️ Restore** loads) · one of its inputs (`input_image`, `input_video`, `end_frame_image`, `sequence_image_N`) |
 | GET | `/api/health` · `/api/options` · `/api/loras` · `/api/presets` · `/api/models` | status, field choices and ranges, LoRAs, saved presets, checkpoints and their download state |
 
 The generation endpoints share these options: `seed` (omit or `-1` for random), `seconds`, `width`, `height`, `steps`, `cfg`, `distilled_cfg`, `cfg_rescale`, `latent_window_size`, `blend_sections`, `negative_prompt`, `cache` (`magcache`/`teacache`/`none`) with `magcache_threshold`, `magcache_max_skips`, `magcache_retention`, `teacache_steps` and `teacache_threshold`, `loras` (JSON `{"name": weight}`), `save_metadata` and `preset`. A `preset` is one saved in the UI for that generation type; the fields you send override it. Prompts can use timestamps, as in the UI.

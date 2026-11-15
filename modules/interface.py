@@ -34,7 +34,7 @@ from modules.pipelines.metadata_utils import create_metadata
 from modules import DUMMY_LORA_NAME # Import the constant
 from modules.last_frame import extract_last_frame, save_last_frame
 from modules.sequence import MAX_SEQUENCE_IMAGES, load_image, natural_key
-from modules import workspaces
+from modules import last_state, workspaces
 
 from modules.toolbox_app import tb_processor
 from modules.toolbox_app import tb_create_video_toolbox_ui, tb_get_formatted_toolbar_stats
@@ -607,6 +607,7 @@ def create_interface(
                         with gr.Row():
                             current_job_id = gr.Textbox(label="Current Job ID", value="", visible=True, interactive=True)
                             start_button = gr.Button(value="🚀 Add to Queue", variant="primary", elem_id="toolbar-add-to-queue-btn")
+                            restore_button = gr.Button(value="↩️ Restore", variant="secondary", scale=0, min_width=110)
                             xy_plot_process_btn = gr.Button("🚀 Submit XY Plot", visible=False)
                             video_input_required_message = gr.Markdown(
                                 "<p class='poly-status error center'>Input video required</p>", visible=False
@@ -2084,6 +2085,46 @@ def create_interface(
             ).then(**persist_args)
         # Keep the browser's copy current as settings change (media isn't kept, only settings)
         gr.on(triggers=[c.change for c in workspace_json], trigger_mode="always_last", queue=False, **persist_args)
+
+        # --- Restore: the state of the last "Add to Queue" (modules/last_state.py) ---
+        # Saved on disk with the input images, so it survives a page reload and a restart.
+        last_state_names = (["model_type", "generation_count", *ui_components.keys(), "sequence_count", "sequence_chain"]
+                            + [f"sequence_prompt_{i + 1}" for i in range(len(sequence_prompts))]
+                            + [f"sequence_seconds_{i + 1}" for i in range(len(sequence_seconds))])
+        last_state_media = ["input_image", "input_video", "end_frame_image",
+                            *[f"sequence_image_{i + 1}" for i in range(len(sequence_images))]]
+        assert len(last_state_names) == n_json and len(last_state_media) == len(workspace_media)
+
+        def save_last_state(*live):
+            try:
+                last_state.save(dict(zip(last_state_names, live[:n_json])), dict(zip(last_state_media, live[n_json:])))
+            except Exception as e:  # never block queueing over this
+                print(f"Could not save the last state for Restore: {e}")
+
+        def restore_last_state():
+            state = last_state.load()
+            if state is None:
+                gr.Info("Nothing to restore yet: the settings are saved each time you click Add to Queue.")
+                return [gr.skip()] * len(workspace_controls)
+            values = []
+            for name, control in zip(last_state_names, workspace_json):
+                if name not in state["values"]:
+                    values.append(gr.skip())  # a control this state predates
+                    continue
+                value = state["values"][name]
+                if control is lora_selector and isinstance(value, list):
+                    value = [x for x in value if x in lora_names]
+                values.append(value)
+            media = []
+            for name in last_state_media:
+                path = last_state.media_path(state, name)
+                media.append(path if name == "input_video" else last_state.load_image(path))
+            gr.Info("Restored the settings and images of your last Add to Queue.")
+            return values + media
+
+        start_button.click(fn=save_last_state, inputs=workspace_controls, outputs=None, queue=False, show_progress="hidden")
+        restore_button.click(fn=restore_last_state, inputs=None, outputs=workspace_controls, show_progress="hidden"
+                             ).then(**persist_args)
 
         # --- Definition of apply_startup_settings (AFTER ui_components and apply_preset are defined) ---
         # This function needs access to `settings`, `model_type` (Generate tab Radio),

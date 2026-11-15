@@ -26,7 +26,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from modules import DUMMY_LORA_NAME, paths
+from modules import DUMMY_LORA_NAME, last_state, paths
 from modules.last_frame import extract_last_frame
 from modules.sequence import MAX_SEQUENCE_IMAGES
 from modules.api_jobs import (MEDIA_TYPES, TERMINAL, ToolResult, ToolWorker, describe_queue_job, encode_preview,
@@ -680,6 +680,31 @@ def create_api(
         path = await save_upload(video, "video")
         report = await asyncio.to_thread(toolbox.tb_analyze_video_input, path)
         return {"report": report}
+
+    # ------------------------------------------------------------------ last state (the UI's Restore)
+
+    @app.get("/last-state", summary="The Generate page's settings and inputs from its last Add to Queue (what Restore loads)")
+    def get_last_state():
+        state = last_state.load()
+        if state is None:
+            raise HTTPException(404, "No saved state yet: it is saved each time Add to Queue is clicked in the UI")
+        values = dict(state["values"])
+        return {
+            "saved": state["saved"],
+            "generation_type": values.pop("model_type", None),
+            "settings": values,
+            "files": {name: f"/api/last-state/files/{name}" if f else None for name, f in state["media"].items()},
+        }
+
+    @app.get("/last-state/files/{name}", summary="An input of the last state: 'input_image', 'input_video', 'end_frame_image' or 'sequence_image_N'")
+    def get_last_state_file(name: str, download: bool = False):
+        state = last_state.load()
+        path = last_state.media_path(state, name) if state else None
+        if not path:
+            raise HTTPException(404, "No such file")
+        ext = os.path.splitext(path)[1].lower()
+        return FileResponse(path, media_type=MEDIA_TYPES.get(ext, "application/octet-stream"),
+                            filename=f"{name}{ext}" if download else None)
 
     # ------------------------------------------------------------------ jobs
 

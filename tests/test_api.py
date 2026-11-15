@@ -378,3 +378,22 @@ def test_generate_count_queues_several_jobs(env):
     assert c.post("/api/generate", data={"prompt": "a fox", "count": 0}).status_code == 422
     single = c.post("/api/generate", data={"prompt": "a fox", "count": 1, "wait": "true"}).json()
     assert "jobs" not in single and single["status"] == "done"
+
+
+def test_last_state_for_restore(env, tmp_path):
+    from modules import last_state
+    c = env.client
+    shutil.rmtree(last_state.DEFAULT_DIR, ignore_errors=True)
+    assert c.get("/api/last-state").status_code == 404
+    video = tmp_path / "clip.mp4"
+    video.write_bytes(b"video bytes")
+    last_state.save({"model_type": "F1", "prompt": "a fox", "steps": 20},
+                    {"input_image": np.full((8, 12, 3), 50, dtype=np.uint8), "input_video": str(video), "end_frame_image": None})
+    body = c.get("/api/last-state").json()
+    assert body["generation_type"] == "F1" and body["settings"] == {"prompt": "a fox", "steps": 20}
+    assert body["files"]["end_frame_image"] is None
+    img = c.get(body["files"]["input_image"])
+    assert img.headers["content-type"] == "image/png" and Image.open(io.BytesIO(img.content)).size == (12, 8)
+    assert c.get(body["files"]["input_video"]).content == b"video bytes"
+    assert c.get("/api/last-state/files/end_frame_image").status_code == 404
+    assert c.get("/api/last-state/files/..%2Fstate.json").status_code == 404
