@@ -1796,7 +1796,7 @@ if __name__ == "__main__":
         """Creates and launches the Gradio interface for the toolbox when run as a script."""
         
         # 1. Setup and parse command-line arguments, similar to studio.py
-        parser = argparse.ArgumentParser(description="Run the Poly FramePack Studio toolbox in standalone mode")
+        parser = argparse.ArgumentParser(description="Run the FramePack Studio toolbox in standalone mode")
         parser.add_argument('--share', action='store_true', help="Enable Gradio sharing link")
         parser.add_argument("--server", type=str, default='127.0.0.1', help="Server name to launch on (default: 127.0.0.1)")
         parser.add_argument("--port", type=int, required=False, help="Server port to launch on (default: 7860)")
@@ -1839,9 +1839,9 @@ if __name__ == "__main__":
         print(f"Gradio server will be allowed to access path: {output_dir_from_settings}")
 
         # 4. Create the Gradio interface
-        from modules.theme import CSS as POLY_CSS, resolve_theme
+        from modules.theme import CSS as STUDIO_CSS, resolve_theme
         theme = resolve_theme(settings_instance.get("gradio_theme"))
-        with gr.Blocks(title="Poly FramePack Toolbox", css=css + POLY_CSS, theme=theme) as block:
+        with gr.Blocks(title="FramePack Studio Toolbox", css=css + STUDIO_CSS, theme=theme) as block:
             gr.Markdown("# Post-processing Toolbox (Standalone Mode)")
             gr.Markdown(
                 "This is the standalone version of the toolbox. "

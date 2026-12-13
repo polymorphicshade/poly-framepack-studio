@@ -1,5 +1,5 @@
 """
-F1 pipeline class for poly-framepack-studio.
+F1 pipeline class for FramePack Studio.
 This pipeline handles the "F1" model type.
 """
 

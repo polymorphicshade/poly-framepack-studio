@@ -1,5 +1,5 @@
 """
-Where poly-framepack-studio keeps its files.
+Where FramePack Studio keeps its files.
 
 Both roots default to the project folder, so a local install keeps everything next to the code.
 The Docker image moves them onto volumes:

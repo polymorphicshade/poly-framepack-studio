@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Launches the poly-framepack-studio server. Extra arguments are passed to studio.py.
+# Launches the FramePack Studio server. Extra arguments are passed to studio.py.
 set -e
 cd "$(dirname "$0")"
 

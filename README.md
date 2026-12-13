@@ -1,6 +1,6 @@
 # poly-framepack-studio
 
-A video generation studio for [FramePack](https://github.com/lllyasviel/FramePack) (HunyuanVideo), with a Gradio web UI styled like [poly-wan](https://github.com/polymorphicshade/poly-wan). It is based on [FramePack Studio](https://github.com/FP-Studio/framepack-studio) and adds poly-wan's look, an HTTP API for every feature, and poly-wan's Docker deployment, including HTTPS.
+A video generation studio for [FramePack](https://github.com/lllyasviel/FramePack) (HunyuanVideo), with a Gradio web UI. It is based on [FramePack Studio](https://github.com/FP-Studio/framepack-studio) and adds a new look, an HTTP API for every feature, and a Docker deployment, including HTTPS.
 
 | Generation type | What it does |
 |---|---|
@@ -132,7 +132,7 @@ The Docker image sets them to `/data` and `/data/cache`. The output, metadata, L
 
 ## Look and feel
 
-The default **poly** theme uses poly-wan's palette, type and shapes: a top bar with the queue and RAM/VRAM/GPU stats, folder tabs, segmented mode buttons, flat cards and an accent progress bar. It follows the browser's light or dark mode. The stock Gradio themes are still available under **Settings → Theme** (takes effect after a restart).
+The default **studio** theme has a top bar with the queue and RAM/VRAM/GPU stats, folder tabs, segmented mode buttons, flat cards and an accent progress bar. It follows the browser's light or dark mode. The stock Gradio themes are still available under **Settings → Theme** (takes effect after a restart).
 
 ## Development
 

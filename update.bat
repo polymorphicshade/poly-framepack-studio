@@ -1,5 +1,5 @@
 @echo off
-echo poly-framepack-studio Update Script
+echo FramePack Studio Update Script
 
 REM Check if Git is installed (basic check)
 where git >nul 2>&1

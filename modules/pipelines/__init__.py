@@ -1,5 +1,5 @@
 """
-Pipeline module for poly-framepack-studio.
+Pipeline module for FramePack Studio.
 This module provides pipeline classes for different generation types.
 """
 

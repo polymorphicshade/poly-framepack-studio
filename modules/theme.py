@@ -1,25 +1,26 @@
 """
-The "poly" look: the same palette, type and shapes as the poly-wan web UI, as a Gradio theme.
+The "studio" look: a custom palette, type and shapes, as a Gradio theme.
 
-Light and dark follow the browser's colour scheme, like poly-wan. Colours are set on Gradio's
+Light and dark follow the browser's colour scheme. Colours are set on Gradio's
 theme variables, so the CSS below refers to those (--body-background-fill, --color-accent, ...)
 and switches with the theme instead of hard-coding either mode.
 """
 
 import gradio as gr
 
-THEME_NAME = "poly"
+THEME_NAME = "studio"
+LEGACY_THEME_NAME = "poly"  # older settings files saved the default theme under this name
 
-# poly-wan's tokens. Light: bg #f6f6f4, panel #fff, panel-2 #efefec, border #dcdcd6,
+# Colour tokens. Light: bg #f6f6f4, panel #fff, panel-2 #efefec, border #dcdcd6,
 # muted #6b6b66. Dark: bg #151517, panel #1e1e21, panel-2 #26262a, border #34343a, muted #9a9a94.
 NEUTRAL = gr.themes.Color(
-    name="poly-neutral",
+    name="studio-neutral",
     c50="#f6f6f4", c100="#efefec", c200="#dcdcd6", c300="#c4c4bd", c400="#9a9a94", c500="#6b6b66",
     c600="#4f4f4b", c700="#34343a", c800="#26262a", c900="#1e1e21", c950="#151517",
 )
 # Accent #5b4bdb in light mode and #8b7dff in dark mode.
 ACCENT = gr.themes.Color(
-    name="poly-accent",
+    name="studio-accent",
     c50="#f1effd", c100="#e4e0fb", c200="#cbc4f7", c300="#ada2f2", c400="#8b7dff", c500="#6f5fe8",
     c600="#5b4bdb", c700="#4b3dbb", c800="#3d3297", c900="#302874", c950="#1f1a4b",
 )
@@ -31,7 +32,7 @@ OK = "#2e8b57"
 WARN = "#c98a12"
 
 
-def poly_theme() -> gr.themes.Base:
+def studio_theme() -> gr.themes.Base:
     theme = gr.themes.Base(
         primary_hue=ACCENT,
         secondary_hue=ACCENT,
@@ -177,12 +178,12 @@ def poly_theme() -> gr.themes.Base:
 
 def resolve_theme(name):
     """The theme to pass to gr.Blocks for a theme name from the settings."""
-    if not name or name in (THEME_NAME, "default"):
-        return poly_theme()
+    if not name or name in (THEME_NAME, LEGACY_THEME_NAME, "default"):
+        return studio_theme()
     return name
 
 
-# Layout and component styling on top of the theme: poly-wan's top bar, folder tabs, segmented
+# Layout and component styling on top of the theme: a top bar, folder tabs, segmented
 # mode buttons, flat cards and thin progress bar.
 CSS = """
 .gradio-container { padding-top: 44px !important; }
@@ -222,7 +223,7 @@ footer { opacity: .7; }
 @media (max-width: 900px) { .toolbar-text { display: none; } }
 @media (max-width: 640px) { #toolbar-ram-col, #toolbar-gpu-col, .toolbar-version { display: none !important; } }
 
-/* main tabs: poly-wan's folder tabs, on the panel colour under the top bar */
+/* main tabs: folder tabs, on the panel colour under the top bar */
 #main_tabs { gap: 0 !important; }
 #main_tabs > .tab-wrapper {
   background: var(--background-fill-primary); border-bottom: 1px solid var(--border-color-primary);
@@ -238,7 +239,7 @@ footer { opacity: .7; }
 #main_tabs > .tab-wrapper button[role="tab"]::after { display: none !important; }
 #main_tabs > .tabitem { padding: 0 14px 14px; border: none; background: none; }
 
-/* nested tabs: poly-wan's segmented mode buttons */
+/* nested tabs: segmented mode buttons */
 #main_tabs .tabitem .tab-wrapper { border-bottom: none; height: auto; padding: 0; }
 #main_tabs .tabitem .tab-container {
   display: flex; flex-wrap: wrap; gap: 1px; height: auto; background: var(--border-color-primary);
@@ -252,45 +253,45 @@ footer { opacity: .7; }
 #main_tabs .tabitem .tab-container button[role="tab"].selected { background: var(--color-accent); color: var(--button-primary-text-color); font-weight: 600; }
 #main_tabs .tabitem .tab-container button[role="tab"]::after { display: none !important; }
 
-/* generation type: segmented, like poly-wan's mode row (":not(.full)" skips Gradio's loading overlay) */
+/* generation type: segmented mode row (":not(.full)" skips Gradio's loading overlay) */
 /* The block keeps the panel colour: Gradio's .form wrapper behind it is border-coloured. */
-.poly-modes { padding: 0 !important; border: none !important; background: var(--background-fill-primary) !important; }
-.form:has(> .poly-modes) { border: none !important; background: none !important; }
-.poly-modes > [data-testid="block-info"] { background: none !important; padding: 0 0 6px !important; margin: 0 !important; }
-.poly-modes > .wrap:not(.full) {
+.studio-modes { padding: 0 !important; border: none !important; background: var(--background-fill-primary) !important; }
+.form:has(> .studio-modes) { border: none !important; background: none !important; }
+.studio-modes > [data-testid="block-info"] { background: none !important; padding: 0 0 6px !important; margin: 0 !important; }
+.studio-modes > .wrap:not(.full) {
   display: flex !important; flex-wrap: wrap; gap: 1px !important; background: var(--border-color-primary);
   border: 1px solid var(--border-color-primary); border-radius: 8px; overflow: hidden;
 }
-.poly-modes > .wrap:not(.full) label {
+.studio-modes > .wrap:not(.full) label {
   flex: 1 1 auto; justify-content: center; margin: 0 !important; padding: 7px 8px !important;
   border: none !important; border-radius: 0 !important; box-shadow: none !important;
   background: var(--background-fill-primary) !important; color: var(--body-text-color) !important; cursor: pointer;
 }
-.poly-modes > .wrap:not(.full) label.selected { background: var(--color-accent) !important; color: var(--button-primary-text-color) !important; font-weight: 600; }
-.poly-modes > .wrap:not(.full) label input { display: none !important; }
+.studio-modes > .wrap:not(.full) label.selected { background: var(--color-accent) !important; color: var(--button-primary-text-color) !important; font-weight: 600; }
+.studio-modes > .wrap:not(.full) label input { display: none !important; }
 
 /* control panel (left) and stage (right) */
-.poly-controls {
+.studio-controls {
   background: var(--background-fill-primary); border: 1px solid var(--border-color-primary);
   border-radius: 8px; padding: 14px !important;
 }
-.poly-stage { padding: 0 4px !important; }
+.studio-stage { padding: 0 4px !important; }
 .gradio-container .label-wrap { font-weight: 600; }
 .gradio-container .label-wrap span { font-size: 14px; }
 .gradio-container .prose h1, .gradio-container .prose h2, .gradio-container .prose h3 { font-weight: 650; letter-spacing: 0; }
 .gradio-container .prose h4 { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--body-text-color-subdued); margin: 10px 0 2px; }
 .control-group { border-top: 1px solid var(--border-color-primary) !important; border-bottom: 1px solid var(--border-color-primary) !important; margin: 12px 0; }
 
-/* checkerboard behind images, as poly-wan's slots and results */
+/* checkerboard behind images */
 .contain-image .image-container, .contain-image .image-frame {
   background: repeating-conic-gradient(var(--background-fill-secondary) 0 25%, var(--background-fill-primary) 0 50%) 0 0 / 14px 14px;
 }
 
 /* status messages */
-.poly-status { margin: 0; font-size: 13px; }
-.poly-status.ok { color: #2e8b57; }
-.poly-status.error { color: #c0392b; }
-.poly-status.info { color: var(--color-accent); }
-.poly-status.muted { color: var(--body-text-color-subdued); }
-.poly-status.center { text-align: center; }
+.studio-status { margin: 0; font-size: 13px; }
+.studio-status.ok { color: #2e8b57; }
+.studio-status.error { color: #c0392b; }
+.studio-status.info { color: var(--color-accent); }
+.studio-status.muted { color: var(--body-text-color-subdued); }
+.studio-status.center { text-align: center; }
 """

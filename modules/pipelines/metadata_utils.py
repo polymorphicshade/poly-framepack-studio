@@ -1,5 +1,5 @@
 """
-Metadata utilities for poly-framepack-studio.
+Metadata utilities for FramePack Studio.
 This module provides functions for generating and saving metadata.
 """
 

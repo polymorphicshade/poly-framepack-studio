@@ -20,7 +20,7 @@ class Settings:
             "gradio_temp_dir": str(paths.TEMP_DIR),
             "input_files_dir": str(paths.INPUT_FILES_DIR),  # New setting for input files
             "auto_save_settings": True,
-            "gradio_theme": "poly",
+            "gradio_theme": "studio",
             "mp4_crf": 16,
             "clean_up_videos": True,
             "override_system_prompt": False,
@@ -46,6 +46,9 @@ Enhanced prompt:"""
                     # Merge with defaults to ensure all settings exist
                     settings = self.default_settings.copy()
                     settings.update(loaded_settings)
+                    # The default theme used to be called "poly"
+                    if settings.get("gradio_theme") == "poly":
+                        settings["gradio_theme"] = "studio"
                     return settings
             except Exception as e:
                 print(f"Error loading settings: {e}")

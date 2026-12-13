@@ -1,5 +1,5 @@
 @echo off
-rem Launches the poly-framepack-studio server. Extra arguments are passed to studio.py.
+rem Launches the FramePack Studio server. Extra arguments are passed to studio.py.
 cd /d "%~dp0"
 
 if not exist ".venv\Scripts\activate.bat" (

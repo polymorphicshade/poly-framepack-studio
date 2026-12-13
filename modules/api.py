@@ -1,4 +1,4 @@
-"""HTTP API for poly-framepack-studio, served at /api next to the Gradio UI.
+"""HTTP API for FramePack Studio, served at /api next to the Gradio UI.
 
 Every operation is a job: ``POST`` returns the job immediately (``202``) and clients poll
 ``GET /api/jobs/{id}``; pass ``wait=true`` to block until it finishes instead. Images and videos

@@ -13,7 +13,7 @@ import io
 import functools
 
 from modules.version import APP_NAME, APP_VERSION, APP_VERSION_DISPLAY
-from modules.theme import CSS as POLY_CSS, THEME_NAME, resolve_theme
+from modules.theme import CSS as STUDIO_CSS, THEME_NAME, resolve_theme
 
 import subprocess
 import itertools
@@ -203,7 +203,7 @@ def create_interface(
         margin-top: -14px !important; /* Adjust this value to get the perfect alignment */
     }
     """
-    css += POLY_CSS
+    css += STUDIO_CSS
 
     # Get the theme from settings
     current_theme = settings.get("gradio_theme", THEME_NAME)
@@ -274,7 +274,7 @@ def create_interface(
                 with gr.Row(elem_id="workspace-tabs", equal_height=True):
                     workspace_selector = gr.Radio(
                         choices=workspaces.choices(workspace_state.value), value="1", show_label=False, container=False,
-                        elem_classes="poly-modes", scale=8
+                        elem_classes="studio-modes", scale=8
                     )
                     workspace_new_btn = gr.Button("＋", size="sm", scale=0, min_width=48)
                     workspace_name = gr.Textbox(
@@ -296,12 +296,12 @@ def create_interface(
                     )
                 
                 with gr.Row():
-                    with gr.Column(scale=2, elem_classes="poly-controls"):
+                    with gr.Column(scale=2, elem_classes="studio-controls"):
                         model_type = gr.Radio(
                             choices=[("Original", "Original"), ("Original with Endframe", "Original with Endframe"), ("F1", "F1"), ("Video", "Video"), ("Video with Endframe", "Video with Endframe"), ("Video F1", "Video F1"), ("Sequence", "Sequence")],
                             value="Original",
                             label="Generation Type",
-                            elem_classes="poly-modes"
+                            elem_classes="studio-modes"
                         )
                         with gr.Accordion("Original Presets", open=False, visible=True) as preset_accordion:
                             with gr.Row():
@@ -588,7 +588,7 @@ def create_interface(
                                     height=140,
                                 )
 
-                    with gr.Column(elem_classes="poly-stage"):
+                    with gr.Column(elem_classes="studio-stage"):
                         preview_image = gr.Image(
                             label="Next Latents", 
                             height=150, 
@@ -610,7 +610,7 @@ def create_interface(
                             restore_button = gr.Button(value="↩️ Restore", variant="secondary", scale=0, min_width=110)
                             xy_plot_process_btn = gr.Button("🚀 Submit XY Plot", visible=False)
                             video_input_required_message = gr.Markdown(
-                                "<p class='poly-status error center'>Input video required</p>", visible=False
+                                "<p class='studio-status error center'>Input video required</p>", visible=False
                             )
                             end_button = gr.Button(value="❌ Cancel Current Job", interactive=True, visible=False)
 
@@ -1015,9 +1015,9 @@ def create_interface(
                                 # settings.save_settings() is called inside settings.save_settings if auto_save is true,
                                 # but for the manual button, we ensure it saves regardless of the auto_save flag's previous state.
                                 # The call above to settings.save_settings already handles writing to disk.
-                                return "<p class='poly-status ok'>Settings saved successfully! Restart required for theme change.</p>"
+                                return "<p class='studio-status ok'>Settings saved successfully! Restart required for theme change.</p>"
                             except Exception as e:
-                                return f"<p class='poly-status error'>Error saving settings: {str(e)}</p>"
+                                return f"<p class='studio-status error'>Error saving settings: {str(e)}</p>"
 
                         def handle_individual_setting_change(key, value, setting_name_for_ui):
                             """Called by .change() and .submit() events of individual setting components."""
@@ -1032,17 +1032,17 @@ def create_interface(
                                 settings.save_settings()
                                 # 3. Provide feedback.
                                 if value is True:
-                                    return f"<p class='poly-status ok'>'{setting_name_for_ui}' setting is now ON and saved.</p>"
+                                    return f"<p class='studio-status ok'>'{setting_name_for_ui}' setting is now ON and saved.</p>"
                                 else:
-                                    return f"<p class='poly-status ok'>'{setting_name_for_ui}' setting is now OFF and saved.</p>"
+                                    return f"<p class='studio-status ok'>'{setting_name_for_ui}' setting is now OFF and saved.</p>"
                             else:
                                 # For all other settings:
                                 # Let settings.set() handle the auto-save logic based on the current "auto_save_settings" value.
                                 settings.set(key, value) # settings.set() will call save_settings() if auto_save is True
                                 if settings.get("auto_save_settings"): # Check the current state of auto_save
-                                    return f"<p class='poly-status info'>'{setting_name_for_ui}' setting auto-saved.</p>"
+                                    return f"<p class='studio-status info'>'{setting_name_for_ui}' setting auto-saved.</p>"
                                 else:
-                                    return f"<p class='poly-status muted'>'{setting_name_for_ui}' setting changed (auto-save is off, click 'Save Settings').</p>"
+                                    return f"<p class='studio-status muted'>'{setting_name_for_ui}' setting changed (auto-save is off, click 'Save Settings').</p>"
 
                         # REMOVE `cleanup_temp_folder` from the `inputs` list
                         save_btn.click(

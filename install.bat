@@ -1,5 +1,5 @@
 @echo off
-echo poly-framepack-studio Setup Script
+echo FramePack Studio Setup Script
 setlocal enabledelayedexpansion
 
 REM The pinned requirements (numpy 1.26, scipy 1.12, av 12, sentencepiece 0.2) only have wheels
@@ -35,7 +35,7 @@ if not defined PYEXE (
 )
 if defined PYEXE goto makevenv
 
-echo No supported Python was found. poly-framepack-studio needs Python 3.10, 3.11 or 3.12
+echo No supported Python was found. FramePack Studio needs Python 3.10, 3.11 or 3.12
 echo ^(3.13 and newer cannot install its pinned packages^).
 if defined PYTHON_INSTALL_TRIED (
     echo Python 3.12 was installed, but this window cannot see it yet. Close it and run install.bat again.

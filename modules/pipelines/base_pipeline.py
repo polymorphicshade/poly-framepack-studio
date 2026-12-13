@@ -1,5 +1,5 @@
 """
-Base pipeline class for poly-framepack-studio.
+Base pipeline class for FramePack Studio.
 All pipeline implementations should inherit from this class.
 """
 

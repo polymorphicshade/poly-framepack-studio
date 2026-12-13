@@ -1,5 +1,5 @@
 """
-Original pipeline class for poly-framepack-studio.
+Original pipeline class for FramePack Studio.
 This pipeline handles the "Original" model type.
 """
 

@@ -9,7 +9,7 @@ progress_html = '''
 '''
 
 css = '''
-/* poly-wan's progress row: a small spinner, a thin accent bar and muted text.
+/* Progress row: a small spinner, a thin accent bar and muted text.
    Colours come from the Gradio theme variables, so it follows light and dark mode. */
 .loader-container {
   display: flex;

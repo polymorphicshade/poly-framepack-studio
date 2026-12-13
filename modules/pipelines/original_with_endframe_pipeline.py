@@ -1,5 +1,5 @@
 """
-Original with Endframe pipeline class for poly-framepack-studio.
+Original with Endframe pipeline class for FramePack Studio.
 This pipeline handles the "Original with Endframe" model type.
 """
 
