@@ -26,7 +26,7 @@ from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from modules import DUMMY_LORA_NAME, last_state, paths
+from modules import DUMMY_LORA_NAME, last_state, network, paths
 from modules.last_frame import extract_last_frame
 from modules.memory_management import memory_report
 from modules.sequence import MAX_SEQUENCE_IMAGES
@@ -340,7 +340,7 @@ def create_api(
     def health():
         jobs = job_queue.get_all_jobs()
         counts = {s: sum(queue_status(j) == s for j in jobs) for s in ("queued", "running")}
-        return {"ok": True, "version": APP_VERSION, "loaded": loaded_model(), "queue": counts, "memory": memory_report()}
+        return {"ok": True, "version": APP_VERSION, "loaded": loaded_model(), "offline": network.is_offline(), "queue": counts, "memory": memory_report()}
 
     @app.get("/options", summary="Choices, defaults and ranges for the operation fields")
     def options():
@@ -503,13 +503,20 @@ def create_api(
     async def enhance(prompt: str = Form(...)):
         if enhance_prompt is None:
             raise HTTPException(503, "The prompt enhancer is not available in this server")
-        return {"prompt": await asyncio.to_thread(enhance_prompt, prompt)}
+        try:
+            return {"prompt": await asyncio.to_thread(enhance_prompt, prompt)}
+        except RuntimeError as e:  # e.g. the model is not downloaded and the app is offline
+            raise HTTPException(503, str(e))
 
     @app.post("/caption", summary="Describe an image as a prompt (a small local vision model)")
     async def caption(image: UploadFile = File(...)):
         if caption_image is None:
             raise HTTPException(503, "The captioner is not available in this server")
-        return {"prompt": await asyncio.to_thread(caption_image, _read_image(image, "image"))}
+        frame = _read_image(image, "image")
+        try:
+            return {"prompt": await asyncio.to_thread(caption_image, frame)}
+        except RuntimeError as e:  # e.g. the model is not downloaded and the app is offline
+            raise HTTPException(503, str(e))
 
     # ------------------------------------------------------------------ post-processing
 

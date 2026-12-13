@@ -304,7 +304,15 @@ def worker(
                 print(f"Worker: AFTER model assignment, studio_module.current_generator is {type(studio_module.current_generator)}, id: {id(studio_module.current_generator)}")
 
                 # Load the transformer model
-                studio_module.current_generator.load_model()
+                try:
+                    studio_module.current_generator.load_model()
+                except OSError as e:
+                    studio_module.current_generator = None  # don't leave a generator without weights as the current one
+                    from modules import network
+                    if network.is_offline():
+                        raise RuntimeError(network.missing_model_message(
+                            f"The {model_type} model ({new_generator.model_path})")) from e
+                    raise
         
         # Ensure the model has no LoRAs loaded
         print(f"Ensuring {model_type} model has no LoRAs loaded")

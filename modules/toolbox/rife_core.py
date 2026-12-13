@@ -9,7 +9,7 @@ from huggingface_hub import snapshot_download
 from .RIFE.RIFE_HDv3 import Model as RIFEBaseModel 
 from .message_manager import MessageManager 
 import devicetorch
-from modules import paths
+from modules import paths, network
 
 MODEL_RIFE_PATH = paths.RIFE_DIR
 RIFE_MODEL_FILENAME = "flownet.pkl"
@@ -42,6 +42,9 @@ class RIFEHandler:
 
         # self.model_file_path is now an absolute path
         if not self.model_file_path.exists():
+            if network.is_offline():
+                self._log(network.missing_model_message(f"RIFE model '{RIFE_MODEL_FILENAME}'", self.model_dir), "ERROR")
+                return False
             self._log("RIFE model weights not found. Downloading...")
             try:
                 snapshot_download(

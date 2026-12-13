@@ -20,7 +20,7 @@ except ImportError:
     GFPGAN_AVAILABLE = False
 
 from .message_manager import MessageManager
-from modules import paths
+from modules import paths, network
 
 MODEL_ESRGAN_PATH = paths.ESRGAN_DIR
 MODEL_GFPGAN_PATH = paths.GFPGAN_DIR
@@ -136,6 +136,10 @@ class ESRGANUpscaler:
 
         if not model_path.exists():
             log_prefix = "WDN " if is_wdn_companion else ""
+            if network.is_offline():
+                self.message_manager.add_error(network.missing_model_message(
+                    f"{log_prefix}Model '{actual_model_filename}'", current_model_dir))
+                return False
             self.message_manager.add_message(f"{log_prefix}Model '{actual_model_filename}' not found. Downloading...")
             try:
                 downloaded_successfully = False
@@ -329,7 +333,12 @@ class ESRGANUpscaler:
             return True
         except Exception as e:
             self.message_manager.add_error(f"Failed to load GFPGAN face enhancer: {e}")
-            self.message_manager.add_error(traceback.format_exc())
+            if network.is_offline():
+                # GFPGANer fetches facexlib's face detection/parsing weights into gfpgan/weights on first use.
+                self.message_manager.add_error(network.missing_model_message(
+                    "A GFPGAN face detection model", Path.cwd() / "gfpgan" / "weights"))
+            else:
+                self.message_manager.add_error(traceback.format_exc())
             self.face_enhancer = None
             return False
 

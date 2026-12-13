@@ -46,6 +46,18 @@ python studio.py                  # or START.bat / ./START.sh
 
 Open http://127.0.0.1:7860. `studio.py` takes `--port`, `--server` (default `0.0.0.0`), `--share`, `--inbrowser`, `--offline` and `--lora`.
 
+### Running offline
+
+The internet is only needed to download models (and, outside Docker, FFmpeg) the first time each is used. After that the app runs with no connection. `FRAMEPACK_OFFLINE` controls this:
+
+| Value | Behavior |
+|---|---|
+| `auto` (default) | At startup, checks whether Hugging Face is reachable (3 seconds at most) and goes offline by itself if not. |
+| `true` | Never uses the internet. Only models already downloaded work. Same as `--offline`. |
+| `false` | Always tries the internet. Downloads that fail still fall back to the cached copy. |
+
+Offline, a feature whose model was never downloaded (e.g. an upscaler, RIFE, the prompt enhancer or the captioner) reports that it is missing and the rest of the app keeps working. `/api/health` reports the mode as `offline`. The API docs page at `/api/docs` loads its scripts from a CDN, so it stays blank offline; `/api/openapi.json` still works.
+
 ## HTTP API
 
 The API is served by the same server as the UI, at `/api`. Interactive docs are at `/api/docs` (`/docs` redirects there). Generation jobs go into the same queue as the UI's **Add to Queue**, so they show up in the Queue tab and share the GPU with it. Post-processing jobs run one at a time on a worker of their own.
@@ -115,7 +127,7 @@ The UI is then at `https://<host>:8443`, and the API at `https://<host>:8443/api
 - **First start:** the text encoders, VAE and image encoder download before the UI comes up, which takes a while. Each model family downloads the first time you use it. Follow progress with `docker compose logs -f app`.
 - **Storage:** weights download into the `models` volume. Generated videos and metadata go to the `outputs` volume. Settings, presets, the queue and uploaded inputs live in the `state` volume. Both stacks share these volumes.
 - **LoRAs:** put `.safetensors` or `.pt` files in `./loras` (or the folder `LORAS_DIR` names) and restart the app to list them. Create the folder before the first start, as shown above, so it is owned by you rather than root.
-- **Settings:** `FRAMEPACK_SERVE_ARGS` passes extra `studio.py` flags, for example `--offline` once everything is downloaded. `HF_TOKEN` speeds up downloads. FFmpeg is installed in the image, so it is never downloaded at runtime.
+- **Settings:** `FRAMEPACK_SERVE_ARGS` passes extra `studio.py` flags. `FRAMEPACK_OFFLINE` (`auto`, `true` or `false`) controls internet use; see [Running offline](#running-offline). `HF_TOKEN` speeds up downloads. FFmpeg is installed in the image, so it is never downloaded at runtime.
 
 The image runs on its own too: `docker build -t poly-framepack-studio .`, then `docker run --gpus all -p 7860:7860 -v fps-cache:/data/cache -v fps-outputs:/data/outputs poly-framepack-studio`.
 

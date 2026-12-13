@@ -1,6 +1,7 @@
 import re
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
+from modules import network
 
 # --- Configuration ---
 # Using a smaller, faster model for this feature.
@@ -83,12 +84,18 @@ def _load_enhancing_model():
     global model, tokenizer
     if model is None or tokenizer is None:
         print(f"LLM Enhancer: Loading model '{MODEL_NAME}' to {DEVICE}...")
-        tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
-        model = AutoModelForCausalLM.from_pretrained(
-            MODEL_NAME,
-            torch_dtype="auto",
-            device_map="auto"
-        )
+        try:
+            tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
+            model = AutoModelForCausalLM.from_pretrained(
+                MODEL_NAME,
+                torch_dtype="auto",
+                device_map="auto"
+            )
+        except OSError as e:
+            model = tokenizer = None
+            if network.is_offline():
+                raise RuntimeError(network.missing_model_message(f"The prompt enhancer model ({MODEL_NAME})")) from e
+            raise
         print("LLM Enhancer: Model loaded successfully.")
 
 def _run_inference(text_to_enhance: str) -> str:

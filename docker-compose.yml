@@ -23,6 +23,7 @@ services:
       - "${PORT:-7860}:7860"
     environment:
       FRAMEPACK_SERVE_ARGS: ${FRAMEPACK_SERVE_ARGS:-}
+      FRAMEPACK_OFFLINE: ${FRAMEPACK_OFFLINE:-auto}
       HF_TOKEN: ${HF_TOKEN:-}
     volumes:
       - state:/data

@@ -42,6 +42,12 @@ def setup_ffmpeg():
         print(f"FFmpeg is already set up in: {bin_dir}")
         return
 
+    from modules import network
+    if network.is_offline():
+        print("FFmpeg is not set up and the app is running offline, so it cannot be downloaded.")
+        print(f"Video tools that need it are disabled until FFmpeg is on PATH or in: {bin_dir}")
+        return
+
     archive_path = os.path.join(bin_dir, archive_name)
 
     try:
@@ -103,7 +109,7 @@ def setup_ffmpeg():
 
 def download_ffmpeg(url, destination):
     """Download a file with progress bar"""
-    response = requests.get(url, stream=True)
+    response = requests.get(url, stream=True, timeout=(10, 60))  # (connect, between-bytes) seconds
     response.raise_for_status() # Raise an exception for bad status codes
     total_size = int(response.headers.get('content-length', 0))
     block_size = 1024

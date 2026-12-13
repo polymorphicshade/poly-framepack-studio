@@ -2519,7 +2519,11 @@ def create_interface(
             if not current_prompt_text:
                 return ""
             print("UI: Enhance button clicked. Sending prompt to enhancer.")
-            enhanced_text = enhance_prompt(current_prompt_text)
+            try:
+                enhanced_text = enhance_prompt(current_prompt_text)
+            except RuntimeError as e:  # e.g. the model is not downloaded and the app is offline
+                gr.Warning(str(e))
+                return gr.update()
             print(f"UI: Received enhanced prompt: {enhanced_text}")
             return gr.update(value=enhanced_text)
 
@@ -2534,7 +2538,11 @@ def create_interface(
             """Calls the LLM enhancer and returns the updated text."""
             if input_image is None:
                 return prompt  # Return current prompt if no image is provided
-            caption_text = caption_image(input_image)
+            try:
+                caption_text = caption_image(input_image)
+            except RuntimeError as e:  # e.g. the model is not downloaded and the app is offline
+                gr.Warning(str(e))
+                return gr.update()
             print(f"UI: Received caption: {caption_text}")
             return gr.update(value=caption_text)
 

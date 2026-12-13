@@ -9,6 +9,10 @@ os.environ['HF_HOME'] = str(paths.HF_HOME)
 paths.DATA_DIR.mkdir(parents=True, exist_ok=True)
 os.chdir(paths.DATA_DIR)
 
+# Online or offline must be settled before any Hugging Face library is imported (see modules/network.py).
+from modules import network
+OFFLINE = network.configure()
+
 from diffusers_helper.hf_login import login
 
 import json
@@ -126,17 +130,11 @@ parser.add_argument("--server", type=str, default='0.0.0.0')
 parser.add_argument("--port", type=int, required=False)
 parser.add_argument("--inbrowser", action='store_true')
 parser.add_argument("--lora", type=str, default=None, help="Lora path (comma separated for multiple)")
-parser.add_argument("--offline", action='store_true', help="Run in offline mode")
+parser.add_argument("--offline", action='store_true', help="Never use the internet; models must already be downloaded (see FRAMEPACK_OFFLINE)")
 args = parser.parse_args()
+args.offline = OFFLINE  # also true when FRAMEPACK_OFFLINE or the startup check chose offline
 
 print(args)
-
-if args.offline:
-    print("Offline mode enabled.")
-    os.environ['HF_HUB_OFFLINE'] = '1'
-else:
-    if 'HF_HUB_OFFLINE' in os.environ:
-        del os.environ['HF_HUB_OFFLINE']
 
 # Allow TF32 for any fp32 matmuls/convs and let cuDNN pick the fastest conv algorithms
 # (latent/frame shapes are fixed within a job, so autotuning pays off).
@@ -151,14 +149,19 @@ print(f'Free VRAM {free_mem_gb} GB')
 print(f'High-VRAM Mode: {high_vram}')
 
 # Load models
-text_encoder = LlamaModel.from_pretrained("hunyuanvideo-community/HunyuanVideo", subfolder='text_encoder', torch_dtype=torch.float16).cpu()
-text_encoder_2 = CLIPTextModel.from_pretrained("hunyuanvideo-community/HunyuanVideo", subfolder='text_encoder_2', torch_dtype=torch.float16).cpu()
-tokenizer = LlamaTokenizerFast.from_pretrained("hunyuanvideo-community/HunyuanVideo", subfolder='tokenizer')
-tokenizer_2 = CLIPTokenizer.from_pretrained("hunyuanvideo-community/HunyuanVideo", subfolder='tokenizer_2')
-vae = AutoencoderKLHunyuanVideo.from_pretrained("hunyuanvideo-community/HunyuanVideo", subfolder='vae', torch_dtype=torch.float16).cpu()
+try:
+    text_encoder = LlamaModel.from_pretrained("hunyuanvideo-community/HunyuanVideo", subfolder='text_encoder', torch_dtype=torch.float16).cpu()
+    text_encoder_2 = CLIPTextModel.from_pretrained("hunyuanvideo-community/HunyuanVideo", subfolder='text_encoder_2', torch_dtype=torch.float16).cpu()
+    tokenizer = LlamaTokenizerFast.from_pretrained("hunyuanvideo-community/HunyuanVideo", subfolder='tokenizer')
+    tokenizer_2 = CLIPTokenizer.from_pretrained("hunyuanvideo-community/HunyuanVideo", subfolder='tokenizer_2')
+    vae = AutoencoderKLHunyuanVideo.from_pretrained("hunyuanvideo-community/HunyuanVideo", subfolder='vae', torch_dtype=torch.float16).cpu()
 
-feature_extractor = SiglipImageProcessor.from_pretrained("lllyasviel/flux_redux_bfl", subfolder='feature_extractor')
-image_encoder = SiglipVisionModel.from_pretrained("lllyasviel/flux_redux_bfl", subfolder='image_encoder', torch_dtype=torch.float16).cpu()
+    feature_extractor = SiglipImageProcessor.from_pretrained("lllyasviel/flux_redux_bfl", subfolder='feature_extractor')
+    image_encoder = SiglipVisionModel.from_pretrained("lllyasviel/flux_redux_bfl", subfolder='image_encoder', torch_dtype=torch.float16).cpu()
+except OSError:
+    if OFFLINE:
+        print(f"\n{network.missing_model_message('A base model (HunyuanVideo / flux_redux_bfl)', paths.HF_HOME)}\n")
+    raise
 
 # Initialize model generator placeholder
 current_generator = None # Will hold the currently active model generator

@@ -19,6 +19,10 @@ if __name__ == '__main__':
         print(f"Adding project root to sys.path: {project_root}")
         sys.path.insert(0, project_root)
 
+    # Online or offline, before huggingface_hub is imported (see modules/network.py).
+    from modules import network
+    network.configure([])
+
     # Set the GRADIO_TEMP_DIR *before* Gradio is imported.
     # This forces the standalone app to use the same temp folder as the main app.
     from modules.settings import Settings

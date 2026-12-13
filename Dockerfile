@@ -112,6 +112,7 @@ ENV PATH=/opt/venv/bin:$PATH \
     TRITON_CACHE_DIR=/data/cache/triton \
     HF_HUB_DISABLE_TELEMETRY=1 \
     GRADIO_ANALYTICS_ENABLED=False \
+    FRAMEPACK_OFFLINE=auto \
     FRAMEPACK_SERVE_ARGS=""
 
 USER app
@@ -124,5 +125,6 @@ EXPOSE 7860
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30m --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/api/health', timeout=4)"
 
-# Extra studio.py flags (e.g. "--offline" or "--lora my_lora.safetensors") go in FRAMEPACK_SERVE_ARGS.
+# Extra studio.py flags (e.g. "--lora my_lora.safetensors") go in FRAMEPACK_SERVE_ARGS.
+# FRAMEPACK_OFFLINE=auto|true|false controls internet use (see modules/network.py).
 CMD ["sh", "-c", "exec python /app/studio.py --server 0.0.0.0 --port 7860 $FRAMEPACK_SERVE_ARGS"]

@@ -2,6 +2,7 @@ import torch
 from PIL import Image
 import numpy as np
 from transformers import AutoProcessor, AutoModelForCausalLM
+from modules import network
 
 device = "cuda:0" if torch.cuda.is_available() else "cpu"
 torch_dtype = torch.float16 if torch.cuda.is_available() else torch.float32
@@ -14,16 +15,22 @@ def _load_captioning_model():
     global model, processor
     if model is None or processor is None:
         print("Loading Florence-2 model for image captioning...")
-        model = AutoModelForCausalLM.from_pretrained(
-            "microsoft/Florence-2-large", 
-            torch_dtype=torch_dtype, 
-            trust_remote_code=True
-        ).to(device)
+        try:
+            model = AutoModelForCausalLM.from_pretrained(
+                "microsoft/Florence-2-large",
+                torch_dtype=torch_dtype,
+                trust_remote_code=True
+            ).to(device)
 
-        processor = AutoProcessor.from_pretrained(
-            "microsoft/Florence-2-large", 
-            trust_remote_code=True
-        )
+            processor = AutoProcessor.from_pretrained(
+                "microsoft/Florence-2-large",
+                trust_remote_code=True
+            )
+        except OSError as e:
+            model = processor = None
+            if network.is_offline():
+                raise RuntimeError(network.missing_model_message("The captioning model (microsoft/Florence-2-large)")) from e
+            raise
         print("Florence-2 model loaded successfully.")
 
 def unload_captioning_model():
