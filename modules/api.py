@@ -22,11 +22,12 @@ from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
-from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from modules import DUMMY_LORA_NAME, last_state, network, paths
+from modules.activity import BusyError
 from modules.last_frame import extract_last_frame
 from modules.memory_management import memory_report
 from modules.sequence import MAX_SEQUENCE_IMAGES
@@ -169,11 +170,13 @@ def create_api(
     enhance_prompt: Callable[[str], str] | None = None,
     caption_image: Callable[[np.ndarray], str] | None = None,
     loaded_model: Callable[[], str | None] = lambda: None,
+    unload_models: Callable[..., dict] | None = None,
 ) -> FastAPI:
     """Build the API app; studio.py mounts it at /api on the Gradio server.
 
     ``submit_generation`` is studio.add_generation_job, ``job_queue`` the studio's VideoJobQueue and
     ``toolbox`` its post-processing VideoProcessor (post-processing endpoints are off without one).
+    ``unload_models`` is studio.unload_models.
     """
     app = FastAPI(title=APP_NAME, version=APP_VERSION, docs_url="/docs", redoc_url=None,
                   description="FramePack video generation (Original, F1, endframes, video extension and keyframe sequences), the queue, "
@@ -360,6 +363,16 @@ def create_api(
                 "filters": {k: {"default": v[0], "min": v[1], "max": v[2]} for k, v in FILTERS.items()},
             },
         }
+
+    @app.post("/unload", summary="Free every loaded model and its VRAM, so another app can use the GPU")
+    async def unload(wait: bool = Query(False, description="Wait for queued and running jobs to finish instead of answering 409")):
+        if unload_models is None:
+            raise HTTPException(503, "Unloading is not available in this server")
+        tools_busy = lambda: tools is not None and any(j.status not in TERMINAL for j in tools.list())
+        try:
+            return await asyncio.to_thread(unload_models, wait, tools_busy)
+        except BusyError as e:
+            raise HTTPException(409, str(e))
 
     @app.get("/loras", summary="LoRAs found in the LoRA folder at startup")
     def loras():

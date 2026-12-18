@@ -17,6 +17,7 @@ from diffusers_helper.hf_login import login
 
 import json
 import os
+import sys
 import shutil
 from pathlib import PurePath, Path
 import time
@@ -62,6 +63,7 @@ prompt_embedding_cache = BoundedCache()  # the most recently used prompts' encod
 # Import from modules
 from modules.video_queue import VideoJobQueue, JobStatus
 from modules.prompt_handler import parse_timestamped_prompt
+from modules import model_unload
 from modules.interface import create_interface, format_queue_status
 from modules.settings import Settings
 from modules import DUMMY_LORA_NAME # Import the constant
@@ -742,6 +744,12 @@ def monitor_job(job_id=None):
 # Set Gradio temporary directory from settings
 os.environ["GRADIO_TEMP_DIR"] = settings.get("gradio_temp_dir")
 
+
+def unload_models(wait=False, also_busy=lambda: False):
+    """Free the GPU for other apps (see modules/model_unload.py)"""
+    return model_unload.unload_models(sys.modules[__name__], wait, also_busy)
+
+
 # Create the interface
 interface = create_interface(
     process_fn=process,
@@ -751,7 +759,8 @@ interface = create_interface(
     load_lora_file_fn=load_lora_file,
     job_queue=job_queue,
     settings=settings,
-    lora_names=lora_names # Explicitly pass the found LoRA names
+    lora_names=lora_names, # Explicitly pass the found LoRA names
+    unload_models_fn=unload_models
 )
 
 # The HTTP API (modules/api.py), served at /api by the same server as the UI and sharing its job
@@ -772,6 +781,7 @@ api = create_api(
     enhance_prompt=enhance_prompt,
     caption_image=caption_image,
     loaded_model=lambda: current_generator.get_model_name() if current_generator else None,
+    unload_models=unload_models,
 )
 api_routes = [
     Mount("/api", app=api),

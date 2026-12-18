@@ -257,6 +257,10 @@ def worker(
             unload_complete_models(text_encoder, text_encoder_2, image_encoder, vae)
             if studio_module.current_generator is not None and studio_module.current_generator.transformer is not None:
                 offload_model_from_device_for_memory_preservation(studio_module.current_generator.transformer, target_device=gpu, preserved_memory_gb=8)
+        else:
+            # An unload (modules/model_unload.py) leaves these in RAM
+            for shared_model in (text_encoder, text_encoder_2, image_encoder, vae):
+                shared_model.to(gpu)
 
 
         # --- Model Loading / Switching ---

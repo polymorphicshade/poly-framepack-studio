@@ -64,6 +64,8 @@ sys.modules.setdefault('torchvision.transforms.functional_tensor', functional_te
 
 # --- Local Application Imports ---
 from modules import paths
+from modules.activity import BusyError
+from modules.model_unload import describe
 from modules.settings import Settings
 from modules.toolbox.esrgan_core import ESRGANUpscaler
 from modules.toolbox.message_manager import MessageManager
@@ -855,131 +857,16 @@ def tb_get_selected_model_scale_info(model_key_selected):
     return "Info: Select a model."
 
 def tb_handle_delete_studio_transformer():
+    """Unload every model, like the toolbar button (see modules/model_unload.py)."""
     tb_message_mgr.clear()
-    tb_message_mgr.add_message("Attempting to directly access and delete Studio transformer...")
-    print("Attempting to directly access and delete Studio transformer...")
-    log_messages_from_action = []
-
-    studio_module_instance = None
-    if '__main__' in sys.modules and hasattr(sys.modules['__main__'], 'current_generator'):
-        studio_module_instance = sys.modules['__main__']
-        print("Found studio context in __main__.")
-    elif 'studio' in sys.modules and hasattr(sys.modules['studio'], 'current_generator'):
-        studio_module_instance = sys.modules['studio']
-        print("Found studio context in sys.modules['studio'].")
-
-    if studio_module_instance is None:
-        print("ERROR: Could not find the 'studio' module's active context.")
-        tb_message_mgr.add_message("ERROR: Could not find the 'studio' module's active context in sys.modules.")
-        tb_message_mgr.add_error("Deletion Failed: Studio module context not found.")
+    unload_models = getattr(sys.modules["__main__"], "unload_models", None)  # studio.py
+    if unload_models is None:
+        tb_message_mgr.add_error("The studio isn't running, so there is no studio model to unload.")
         return tb_update_messages()
-
-    job_queue_instance = getattr(studio_module_instance, 'job_queue', None)
-    JobStatus_enum = getattr(studio_module_instance, 'JobStatus', None)
-
-    if job_queue_instance and JobStatus_enum:
-        current_job_in_queue = getattr(job_queue_instance, 'current_job', None)
-        if current_job_in_queue and hasattr(current_job_in_queue, 'status') and current_job_in_queue.status == JobStatus_enum.RUNNING:
-            tb_message_mgr.add_warning("Cannot unload model: A video generation job is currently running.")
-            tb_message_mgr.add_message("Please wait for the current job to complete or cancel it first using the main interface.")
-            print("Cannot unload model: A job is currently running in the queue.")
-            return tb_update_messages()
-
-    generator_object_to_delete = getattr(studio_module_instance, 'current_generator', None)
-    print(f"Direct access: generator_object_to_delete is {type(generator_object_to_delete)}, id: {id(generator_object_to_delete)}")
-
-    if generator_object_to_delete is not None:
-        model_name_str = "Unknown Model"
-        try:
-            if hasattr(generator_object_to_delete, 'get_model_name') and callable(generator_object_to_delete.get_model_name):
-                model_name_str = generator_object_to_delete.get_model_name()
-            elif hasattr(generator_object_to_delete, 'transformer') and generator_object_to_delete.transformer is not None:
-                model_name_str = generator_object_to_delete.transformer.__class__.__name__
-            else:
-                model_name_str = generator_object_to_delete.__class__.__name__
-        except Exception:
-            pass
-
-        tb_message_mgr.add_message(f" Deletion of '{model_name_str}' initiated.")
-        log_messages_from_action.append(f" Found active generator: {model_name_str}. Preparing for deletion.")
-        print(f"Found active generator: {model_name_str}. Preparing for deletion.")
-
-        try:
-            if hasattr(generator_object_to_delete, 'unload_loras') and callable(generator_object_to_delete.unload_loras):
-                print("   - LoRAs: Unloading from transformer...")
-                generator_object_to_delete.unload_loras()
-            else:
-                log_messages_from_action.append("    - LoRAs: No unload method found or not applicable.")
-
-            if hasattr(generator_object_to_delete, 'transformer') and generator_object_to_delete.transformer is not None:
-                transformer_object_ref = generator_object_to_delete.transformer
-                transformer_name_for_log = transformer_object_ref.__class__.__name__
-                print(f"   - Transformer ({transformer_name_for_log}): Preparing for memory operations.")
-
-                if hasattr(transformer_object_ref, 'device') and transformer_object_ref.device != cpu:
-                    if hasattr(transformer_object_ref, 'to') and callable(transformer_object_ref.to):
-                        try:
-                            print(f"   - Transformer ({transformer_name_for_log}): Moving to CPU...")
-                            transformer_object_ref.to(cpu)
-                            log_messages_from_action.append("    - Transformer moved to CPU.")
-                            print(f"   - Transformer ({transformer_name_for_log}): Moved to CPU.")
-                        except Exception as e_cpu:
-                            error_msg_cpu = f"    - Transformer ({transformer_name_for_log}): Move to CPU FAILED: {e_cpu}"
-                            log_messages_from_action.append(error_msg_cpu)
-                            print(error_msg_cpu)
-                    else:
-                        log_messages_from_action.append(f"    - Transformer ({transformer_name_for_log}): Cannot move to CPU, 'to' method not found.")
-                        print(f"   - Transformer ({transformer_name_for_log}): Cannot move to CPU, 'to' method not found.")
-                elif hasattr(transformer_object_ref, 'device') and transformer_object_ref.device == cpu:
-                     log_messages_from_action.append("    - Transformer already on CPU.")
-                     print(f"   - Transformer ({transformer_name_for_log}): Already on CPU.")
-                else:
-                    log_messages_from_action.append("    - Transformer: Could not determine device or move to CPU.")
-                    print(f"   - Transformer ({transformer_name_for_log}): Could not determine device or move to CPU.")
-
-                print(f"   - Transformer ({transformer_name_for_log}): Removing attribute from generator...")
-                generator_object_to_delete.transformer = None
-                print(f"   - Transformer ({transformer_name_for_log}): Deleting Python reference...")
-                del transformer_object_ref
-                log_messages_from_action.append("    - Transformer reference deleted.")
-                print(f"   - Transformer ({transformer_name_for_log}): Reference deleted.")
-            else:
-                log_messages_from_action.append("    - Transformer: Not found or already unloaded.")
-                print("   - Transformer: Not found or already unloaded.")
-
-            generator_class_name_for_log = generator_object_to_delete.__class__.__name__
-            print(f"   - Model Generator ({generator_class_name_for_log}): Setting global reference to None...")
-            setattr(studio_module_instance, 'current_generator', None)
-            log_messages_from_action.append("    - 'current_generator' in studio module set to None.")
-            print("   - Global 'current_generator' in studio module successfully set to None.")
-
-            print(f"   - Model Generator ({generator_class_name_for_log}): Deleting local Python reference...")
-            del generator_object_to_delete
-            print(f"   - Model Generator ({generator_class_name_for_log}): Python reference deleted.")
-
-            print("   - System: Performing garbage collection and CUDA cache clearing.")
-            gc.collect()
-            if torch.cuda.is_available():
-                torch.cuda.empty_cache()
-            log_messages_from_action.append("    - GC and CUDA cache cleared.")
-            print("   - System: GC and CUDA cache clear completed.")
-
-            log_messages_from_action.append(f"✅ Deletion of '{model_name_str}' completed successfully from toolbox.")
-            tb_message_mgr.add_success(f"Deletion of '{model_name_str}' initiated from toolbox.")
-
-        except Exception as e_del:
-            error_msg_del = f"Error during deletion process: {e_del}"
-            log_messages_from_action.append(f"    - {error_msg_del}")
-            print(f"   - {error_msg_del}")
-            traceback.print_exc()
-            tb_message_mgr.add_error(f"Deletion Error: {e_del}")
-    else:
-        tb_message_mgr.add_message("ℹ️ No active generator found. Nothing to delete.")
-        print("No active generator found via direct access. Nothing to delete.")
-
-    for msg_item in log_messages_from_action:
-        tb_message_mgr.add_message(msg_item)
-
+    try:
+        tb_message_mgr.add_success(describe(unload_models()))
+    except BusyError:
+        tb_message_mgr.add_warning("Cannot unload the models: a job is queued or running. Wait for it or cancel it first.")
     return tb_update_messages()
 
 def tb_handle_manually_save_video(temp_video_path_from_component):
@@ -1193,7 +1080,7 @@ def tb_create_video_toolbox_ui():
                         interactive=False, visible=False,
                     )
                     with gr.Row():                          
-                        tb_delete_studio_transformer_btn = gr.Button("Click to Unload Studio Model", size="sm", scale=3, variant="stop")
+                        tb_delete_studio_transformer_btn = gr.Button("Unload All Models", size="sm", scale=3, variant="stop")
 
     with gr.Accordion("Operations", open=True):
         with gr.Tabs():
@@ -1520,7 +1407,7 @@ def tb_create_video_toolbox_ui():
                 *   **📦 Export & Compress:** A powerful tool to make your final video smaller. You can lower the quality, resize the video, or convert it to `MP4`, `WebM`, or a silent `GIF`.
 
                 ### Memory Management
-                *   The **'📤 Unload Studio Model'** button can free up VRAM by removing the main video generation model from memory.
+                *   The **'Unload All Models'** button frees the VRAM by unloading the video generation model and every helper model (the same as **Unload models** in the toolbar).
                 *   This is useful before running a heavy task here, like a 4K video upscale. The main app will reload the model automatically when you need it again.
               
                 ### Streaming Mode for Upscale & RIFE
@@ -1850,7 +1737,7 @@ if __name__ == "__main__":
             gr.Markdown(
                 "This is the standalone version of the toolbox. "
                 "Upload a video to the 'Upload Video' component to begin. "
-                "The 'Unload Studio Model' button will have no effect in this mode."
+                "The 'Unload All Models' button will have no effect in this mode."
             )
             
             tb_create_video_toolbox_ui()

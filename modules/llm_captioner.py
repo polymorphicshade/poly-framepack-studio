@@ -3,6 +3,7 @@ from PIL import Image
 import numpy as np
 from transformers import AutoProcessor, AutoModelForCausalLM
 from modules import network
+from modules.activity import uses_models
 
 device = "cuda:0" if torch.cuda.is_available() else "cpu"
 torch_dtype = torch.float16 if torch.cuda.is_available() else torch.float32
@@ -48,6 +49,7 @@ def unload_captioning_model():
 prompt = "<MORE_DETAILED_CAPTION>"
 
 # The image parameter now directly accepts a PIL Image object
+@uses_models
 def caption_image(image: np.array):
     """
     Args:

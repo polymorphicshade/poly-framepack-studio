@@ -37,6 +37,8 @@ from modules.sequence import MAX_SEQUENCE_IMAGES, load_image, natural_key
 from modules import last_state, workspaces
 
 from modules.toolbox_app import tb_processor
+from modules.activity import BusyError
+from modules.model_unload import describe
 from modules.toolbox_app import tb_create_video_toolbox_ui, tb_get_formatted_toolbar_stats
 from modules.xy_plot_ui import create_xy_plot_ui, xy_plot_process
 
@@ -63,7 +65,8 @@ def create_interface(
     settings,
     default_prompt: str = '[1s: The person waves hello] [3s: The person jumps up and down] [5s: The person does a dance]',
     lora_names: list = [],
-    lora_values: list = []
+    lora_values: list = [],
+    unload_models_fn=None
 ):
     """
     Create the Gradio interface for the video generation application
@@ -75,6 +78,7 @@ def create_interface(
         update_queue_status_fn: Function to update the queue status display
         default_prompt: Default prompt text
         lora_names: List of loaded LoRA names
+        unload_models_fn: Function to unload every model and free the GPU
 
     Returns:
         Gradio Blocks interface
@@ -261,6 +265,8 @@ def create_interface(
                     # Visibility controlled by tb_get_formatted_toolbar_stats
                 )
             # --- End of System Stats Display ---
+            with gr.Column(scale=0, min_width=0):
+                unload_models_btn = gr.Button("Unload models", size="sm", elem_id="toolbar-unload-btn")
             
             # Removed old version_display column
             # --- End of Toolbar ---
@@ -2164,6 +2170,14 @@ def create_interface(
 
 
         # --- Auto-refresh for Toolbar System Stats Monitor (Timer) ---
+        def unload_models_clicked():
+            try:
+                gr.Info(describe(unload_models_fn()))
+            except BusyError:
+                gr.Warning("The models are in use. Try again when the queue is done.")
+
+        unload_models_btn.click(fn=unload_models_clicked, inputs=None, outputs=None)
+
         main_toolbar_system_stats_timer = gr.Timer(2, active=True) 
         
         main_toolbar_system_stats_timer.tick(

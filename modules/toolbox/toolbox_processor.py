@@ -21,6 +21,7 @@ from tqdm.auto import tqdm
 from torchvision.transforms.functional import to_tensor, to_pil_image
 
 from modules import paths
+from modules.activity import uses_models
 from modules.toolbox.rife_core import RIFEHandler
 from modules.toolbox.esrgan_core import ESRGANUpscaler
 from modules.toolbox.message_manager import MessageManager
@@ -68,6 +69,7 @@ class VideoProcessor:
         os.makedirs(self.reassembled_video_target_path, exist_ok=True)
 
     # --- NEW BATCH PROCESSING FUNCTION ---
+    @uses_models
     def tb_process_video_batch(self, video_paths: list, pipeline_config: dict, progress=gr.Progress()):
         """
         Processes a batch of videos according to a defined pipeline of operations.
@@ -1109,6 +1111,7 @@ class VideoProcessor:
             self.message_manager.add_warning(f"Error checking for audio stream in {os.path.basename(video_path_to_check)}: {e}. Assuming no audio.")
             return False
             
+    @uses_models
     def tb_process_frames(self, video_path, target_fps_mode, speed_factor, use_streaming: bool, progress=gr.Progress()):
         if video_path is None: self.message_manager.add_warning("No input video for frame processing."); return None
         
@@ -1593,6 +1596,7 @@ class VideoProcessor:
         finally: gc.collect()
             
 
+    @uses_models
     def tb_upscale_video(self, video_path, model_key: str, output_scale_factor_ui: float, 
                          tile_size: int, enhance_face: bool, 
                          denoise_strength_ui: float | None,

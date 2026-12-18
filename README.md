@@ -83,6 +83,7 @@ The API is served by the same server as the UI, at `/api`. Interactive docs are 
 | GET | `/api/jobs/{id}/preview` | latest latent preview (PNG) while a generation runs |
 | GET | `/api/last-state` · `/api/last-state/files/{name}` | the Generate page's settings from its last **Add to Queue** (what **↩️ Restore** loads) · one of its inputs (`input_image`, `input_video`, `end_frame_image`, `sequence_image_N`) |
 | GET | `/api/health` · `/api/options` · `/api/loras` · `/api/presets` · `/api/models` | status (with RAM and VRAM use, to watch a long queue), field choices and ranges, LoRAs, saved presets, checkpoints and their download state |
+| POST | `/api/unload` | free every loaded model and its VRAM ([details](#sharing-the-gpu-with-other-apps)) |
 
 The generation endpoints share these options: `seed` (omit or `-1` for random), `seconds`, `width`, `height`, `steps`, `cfg`, `distilled_cfg`, `cfg_rescale`, `latent_window_size`, `blend_sections`, `negative_prompt`, `cache` (`magcache`/`teacache`/`none`) with `magcache_threshold`, `magcache_max_skips`, `magcache_retention`, `teacache_steps` and `teacache_threshold`, `loras` (JSON `{"name": weight}`), `save_metadata` and `preset`. A `preset` is one saved in the UI for that generation type; the fields you send override it. Prompts can use timestamps, as in the UI.
 
@@ -95,6 +96,19 @@ curl -F source_job=<id> -F operations='[{"op":"upscale","model":"RealESRGAN_x2pl
      -F wait=true http://127.0.0.1:7860/api/postprocess
 curl -o fox.mp4 "http://127.0.0.1:7860/api/jobs/<id>/videos/0?download=true"
 ```
+
+## Sharing the GPU with other apps
+
+Models stay loaded after a job so that the next one is fast. To hand the GPU to another app, free them with **Unload models** in the toolbar, or over the API:
+
+```bash
+curl -X POST http://localhost:7860/api/unload               # 409 if jobs are queued or running
+curl -X POST "http://localhost:7860/api/unload?wait=true"   # waits for those jobs first
+```
+
+It unloads the video model and the upscaling, interpolation, captioning and prompt-enhancing models, and returns `{"unloaded": [names], "vram": {"free_gb", "total_gb"}}`. Each model loads again the next time it is used. The text encoders, image encoder and VAE move to system RAM, where they are kept while the app runs. The process itself keeps a few hundred MB of VRAM for its CUDA context until it exits.
+
+The FramePack Studio, Qwen Image, Stable Diffusion, Chatterbox and Qwen3-TTS servers all answer the same `POST /api/unload`. On one machine, give each its own `PORT` (and `HTTPS_PORT`) in `.env`, and before sending one of them work, unload the others.
 
 ## Docker (Linux server)
 

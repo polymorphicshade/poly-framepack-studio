@@ -202,6 +202,7 @@ footer { opacity: .7; }
 #fixed-toolbar > .column { flex: 0 0 auto !important; width: auto !important; min-width: 0 !important; }
 #fixed-toolbar > .column.toolbar-queue { flex: 1 1 0 !important; }
 #fixed-toolbar .toolbar-stat-textbox { min-width: 0 !important; }
+#toolbar-unload-btn { white-space: nowrap; font-size: 12px; padding: 2px 10px; }
 #toolbar-ram-col { width: 170px !important; }
 #toolbar-vram-col { width: 140px !important; }
 #toolbar-gpu-col { width: 120px !important; }

@@ -2,6 +2,7 @@ import re
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
 from modules import network
+from modules.activity import uses_models
 
 # --- Configuration ---
 # Using a smaller, faster model for this feature.
@@ -145,6 +146,7 @@ def unload_enhancing_model():
     torch.cuda.empty_cache()
 
 
+@uses_models
 def enhance_prompt(prompt_text: str) -> str:
     """
     Enhances a prompt, handling both plain text and timestamped formats.
